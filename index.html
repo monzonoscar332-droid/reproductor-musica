@@ -47,26 +47,41 @@ button{font:inherit;color:inherit;cursor:pointer}
   box-shadow:0 22px 46px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.12);
   transition:transform .7s cubic-bezier(.2,.8,.2,1),width .6s cubic-bezier(.2,.8,.2,1)}
 .paused .cover{transform:scale(.92)}
-.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s ease}
-.cover img.on{opacity:1}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:translateX(var(--tx,0px)) scale(var(--sc,1.05));transition:opacity .9s ease,transform 1.3s cubic-bezier(.2,.8,.2,1)}
+.cover img.on{opacity:1;transform:none}
 #nl{display:none;text-align:center;padding:0}
-#v-now.nolyr #nl:not(:empty){display:block}
-#v-now.nolyr .coverbox{flex:1 1 0}
-#v-now.nolyr .cover{width:300px}
-#lyr{position:relative;flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:none;transition:opacity .5s ease;
+#v-now.big:not(.cov) #nl:not(:empty){display:block}
+#v-now.big .coverbox{flex-grow:1}
+#v-now.big .cover{width:300px}
+#lyr{position:relative;flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:none;transition:flex-grow .6s cubic-bezier(.2,.8,.2,1),opacity .5s ease;
   -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 12%,#000 88%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 12%,#000 88%,transparent 100%)}
 #lyr::-webkit-scrollbar{display:none}
-#v-now.nolyr #lyr{flex:0 0 0;opacity:0;pointer-events:none}
-@media (max-height:640px){.cover{width:112px}#v-now.nolyr .cover{width:240px}}
+#v-now.big #lyr{flex-grow:0;opacity:0;pointer-events:none}
+@media (max-height:640px){.cover{width:112px}#v-now.big .cover{width:240px}}
 
 /* Letra */
-#ly{padding:20% 22px 60%;transition:opacity .35s ease}
+#ly{padding:20% 22px 60%;transition:opacity .3s ease,transform .35s ease}
+#ly[data-out]{opacity:0;transform:translateY(-12px)}
+#ly.enter{animation:lyIn .7s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes lyIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 .ln{font-size:clamp(20px,5.4vw,23px);font-weight:700;line-height:1.28;letter-spacing:-.012em;padding:6px 0;opacity:.3;filter:blur(.5px);cursor:pointer;
   overflow-wrap:anywhere;transition:opacity .5s ease,filter .5s ease}
 .ln.past{opacity:.42}
 .ln.on{opacity:1;filter:none}
 .plain .ln{font-size:17px;font-weight:600;opacity:.88;filter:none;cursor:default;padding:3px 0}
 .msg{padding:0 24px;color:var(--dim);font-size:15px;line-height:1.4}
+
+/* Botones flotantes: volumen y modo */
+.chip{position:absolute;top:2px;z-index:3;width:34px;height:34px;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.25);transition:background .3s,opacity .3s,transform .2s}
+.chip:active{transform:scale(.9)}
+#vm{right:12px}
+#vm.on{background:rgba(255,255,255,.26)}
+#vm:disabled{opacity:.35;pointer-events:none}
+.vol{position:absolute;top:2px;left:12px;z-index:3;display:flex;align-items:center;width:34px;height:34px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.25);transition:width .45s cubic-bezier(.2,.8,.2,1)}
+.vol.open{width:156px}
+.vol button{flex:none;width:34px;height:34px;border:0;background:none;display:grid;place-items:center}
+.vol input{flex:none;width:100px;margin-right:14px;opacity:0;transition:opacity .3s}
+.vol.open input{opacity:1}
 
 /* Listas */
 .row{display:flex;gap:12px;align-items:center;margin:0 8px;padding:8px 10px;border-radius:16px;cursor:pointer;transition:background .2s}
@@ -132,7 +147,9 @@ svg{display:block;fill:currentColor}
   </nav>
 
   <section class="views">
-    <div class="view on nolyr" id="v-now">
+    <div class="view on big" id="v-now">
+      <div class="vol" id="vol"><button id="vbtn" aria-label="Volumen"></button><input type="range" id="vbar" min="0" max="100" step="1" aria-label="Volumen"></div>
+      <button class="chip" id="vm" aria-label="Mostrar solo portada"></button>
       <div class="coverbox">
         <div class="cover"><img alt=""><img alt=""></div>
         <p class="msg" id="nl"></p>
@@ -171,17 +188,23 @@ svg{display:block;fill:currentColor}
 
 <script src="config.js"></script>
 <script>
-const CID = typeof CLIENT_ID !== "undefined" ? CLIENT_ID : "8692c406f04f435f87384a287dcce2e1";
+const CID = typeof CLIENT_ID !== "undefined" ? CLIENT_ID : "PEGA_AQUI_TU_CLIENT_ID";
 const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, "");
 const SCOPES = "streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative user-library-read";
 const $ = s => document.querySelector(s);
 const LS = localStorage;
+const clearAuth = () => ["at", "exp", "rt", "verifier"].forEach(k => LS.removeItem(k));
+let vlevel = parseFloat(LS.getItem("vol")); if (!(vlevel >= 0 && vlevel <= 1)) vlevel = .8;
 const ico = (p, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24"><path d="${p}"/></svg>`;
 const P_PLAY = "M8 5v14l11-7z", P_PAUSE = "M6 5h4v14H6zm8 0h4v14h-4z";
 const P_PREV = "M6 6h2v12H6zm3.5 6 8.5 6V6z", P_NEXT = "M16 6h2v12h-2zM6 18l8.5-6L6 6z";
 const P_SHUF = "M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z";
 const P_REP = "M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z";
 const P_REP1 = "M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4zm-4-2V9h-1l-2 1v1h1.5v4H13z";
+const P_LINES = "M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z";
+const P_VMUTE = "M7 9v6h4l5 5V4l-5 5H7zM3.3 4.7l1.4-1.4 16 16-1.4 1.4z";
+const P_VDOWN = "M18.5 12c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM5 9v6h4l5 5V4L9 9H5z";
+const P_VUP = "M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z";
 const fmt = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
 
 let tt;
@@ -217,7 +240,7 @@ async function getToken() {
   if (LS.getItem("at") && Date.now() < +LS.getItem("exp")) return LS.getItem("at");
   const rt = LS.getItem("rt"); if (!rt) return null;
   try { return await tokenReq({ grant_type: "refresh_token", refresh_token: rt }); }
-  catch { LS.clear(); return null; }
+  catch { clearAuth(); return null; }
 }
 async function api(path, opt = {}) {
   const t = await getToken();
@@ -249,7 +272,7 @@ const ERR = {
 function startPlayer() {
   $(".login").classList.remove("on");
   window.onSpotifyWebPlaybackSDKReady = () => {
-    player = new Spotify.Player({ name: "Liquid Player", getOAuthToken: async cb => cb(await getToken()), volume: .8 });
+    player = new Spotify.Player({ name: "Liquid Player", getOAuthToken: async cb => cb(await getToken()), volume: vlevel });
     player.addListener("ready", ({ device_id }) => {
       deviceId = device_id;
       api("/me/player", { method: "PUT", body: { device_ids: [device_id], play: false } }).catch(() => {});
@@ -257,7 +280,7 @@ function startPlayer() {
     player.addListener("player_state_changed", onState);
     Object.keys(ERR).forEach(e => player.addListener(e, ({ message }) => {
       toast(ERR[e] + " (" + message + ")");
-      if (e === "authentication_error") { LS.clear(); $(".login").classList.add("on"); }
+      if (e === "authentication_error") { clearAuth(); $(".login").classList.add("on"); }
     }));
     player.connect();
   };
@@ -286,15 +309,17 @@ function onState(s) {
 
 /* Cruce suave de portada y fondo */
 const covers = [...document.querySelectorAll(".cover img")], bgs = [...document.querySelectorAll(".bg")];
-let ci = 1;
+let ci = 1, dir = 0;
 function swapCover(url) {
   if (!url) return;
   const pre = new Image();
   pre.onload = () => {
     const n = 1 - ci, o = ci; ci = n;
+    const big = $("#v-now").classList.contains("big");
+    covers[n].style.setProperty("--tx", dir * (big ? 64 : 18) + "px"); covers[n].style.setProperty("--sc", big ? 1.14 : 1.05); dir = 0;
     covers[n].src = url; bgs[n].style.backgroundImage = `url(${url})`;
     covers[n].style.zIndex = bgs[n].style.zIndex = 2; covers[o].style.zIndex = bgs[o].style.zIndex = 1;
-    covers[n].classList.add("on"); bgs[n].classList.add("on");
+    void covers[n].offsetWidth; covers[n].classList.add("on"); bgs[n].classList.add("on");
     setTimeout(() => { if (ci !== o) { covers[o].classList.remove("on"); bgs[o].classList.remove("on"); } }, 1000);
   };
   pre.src = url;
@@ -349,24 +374,21 @@ function parseLRC(s) {
 }
 async function loadLyrics(t) {
   const my = ++tok;
-  ly.style.opacity = 0;
-  const res = await fetchLyrics(t);
+  ly.classList.remove("enter"); ly.dataset.out = "1";
+  const [res] = await Promise.all([fetchLyrics(t), new Promise(r => setTimeout(r, 300))]);
   if (my !== tok) return;
-  setTimeout(() => {
-    if (my !== tok) return;
-    lines = []; synced = false; act = -1; ly.className = ""; ly.innerHTML = ""; lyView.scrollTop = 0;
-    const add = (txt, fn) => { const d = document.createElement("div"); d.className = "ln"; d.textContent = txt; if (fn) d.onclick = fn; ly.appendChild(d); };
-    const has = !!(res && (res.syncedLyrics || res.plainLyrics));
-    if (res && res.syncedLyrics) {
-      synced = true; lines = parseLRC(res.syncedLyrics);
-      lines.forEach(l => add(l.x, () => { player.seek(l.t); st.pos = l.t; st.ts = performance.now(); }));
-    } else if (res && res.plainLyrics) {
-      ly.className = "plain"; res.plainLyrics.split("\n").forEach(l => add(l || " "));
-    }
-    $("#nl").textContent = has ? "" : (res && res.instrumental ? "Instrumental" : "Sin letra para esta canción");
-    $("#v-now").classList.toggle("nolyr", !has);
-    ly.style.opacity = 1;
-  }, 260);
+  lines = []; synced = false; act = -1; ly.classList.remove("plain"); ly.innerHTML = ""; lyView.scrollTop = 0;
+  const add = (txt, fn) => { const d = document.createElement("div"); d.className = "ln"; d.textContent = txt; if (fn) d.onclick = fn; ly.appendChild(d); };
+  hasLy = !!(res && (res.syncedLyrics || res.plainLyrics));
+  if (res && res.syncedLyrics) {
+    synced = true; lines = parseLRC(res.syncedLyrics);
+    lines.forEach(l => add(l.x, () => { player.seek(l.t); st.pos = l.t; st.ts = performance.now(); }));
+  } else if (res && res.plainLyrics) {
+    ly.classList.add("plain"); res.plainLyrics.split("\n").forEach(l => add(l || " "));
+  }
+  $("#nl").textContent = hasLy ? "" : (res && res.instrumental ? "Instrumental" : "Sin letra para esta canción");
+  layout();
+  delete ly.dataset.out; enterLyrics();
 }
 function updateLine(p) {
   let i = -1, lo = 0, hi = lines.length - 1; p += 250;
@@ -394,8 +416,9 @@ function tick() {
 }
 
 $("#pp").onclick = () => { if (!player) return; player.activateElement && player.activateElement(); player.togglePlay(); };
-$("#prev").onclick = () => player && player.previousTrack();
-$("#next").onclick = () => player && player.nextTrack();
+const go = (d, f) => { dir = d; setTimeout(() => dir = 0, 2000); f(); };
+$("#prev").onclick = () => go(-1, () => player && player.previousTrack());
+$("#next").onclick = () => go(1, () => player && player.nextTrack());
 $("#shuf").onclick = () => {
   if (!deviceId) return;
   shuf = !shuf; renderModes();
@@ -413,6 +436,35 @@ if ("mediaSession" in navigator) {
   ms.setActionHandler("previoustrack", () => player && player.previousTrack());
   ms.setActionHandler("nexttrack", () => player && player.nextTrack());
 }
+
+/* ============ MODO: PORTADA SOLA / PORTADA + LETRA ============ */
+let coverOnly = LS.getItem("cov") === "1", hasLy = false;
+function layout() {
+  const v = $("#v-now"), b = $("#vm");
+  v.classList.toggle("cov", coverOnly); v.classList.toggle("big", coverOnly || !hasLy);
+  b.disabled = !hasLy; b.classList.toggle("on", hasLy && !coverOnly);
+  const txt = coverOnly ? "Mostrar letra" : "Mostrar solo portada";
+  b.setAttribute("aria-label", txt); b.title = txt;
+}
+function enterLyrics() { ly.classList.remove("enter"); void ly.offsetWidth; ly.classList.add("enter"); }
+$("#vm").onclick = () => {
+  coverOnly = !coverOnly; LS.setItem("cov", coverOnly ? "1" : "0"); layout();
+  if (!coverOnly) { enterLyrics(); setTimeout(() => { hold = 0; act = -2; }, 650); }
+};
+
+/* ============ VOLUMEN ============ */
+const volEl = $("#vol"), vbar = $("#vbar"); let vt;
+function renderVol() {
+  $("#vbtn").innerHTML = ico(vlevel === 0 ? P_VMUTE : vlevel < .5 ? P_VDOWN : P_VUP, 18);
+  vbar.value = Math.round(vlevel * 100); vbar.style.setProperty("--p", vbar.value + "%");
+}
+function bumpVol() { clearTimeout(vt); vt = setTimeout(() => volEl.classList.remove("open"), 2800); }
+$("#vbtn").onclick = () => { volEl.classList.toggle("open"); bumpVol(); };
+vbar.addEventListener("input", () => {
+  vlevel = +vbar.value / 100; LS.setItem("vol", vlevel); renderVol(); bumpVol();
+  if (player) player.setVolume(vlevel).catch(() => {});
+});
+renderVol();
 
 /* ============ PLAYLISTS ============ */
 let tracks = [], curList = null;
@@ -447,7 +499,7 @@ async function loadPlaylists() {
       add(p, (p.images && p.images[0] || {}).url, n != null ? n + " canciones" : "Playlist");
     });
     const o = document.createElement("button"); o.className = "out"; o.textContent = "Cerrar sesión";
-    o.onclick = () => { try { player && player.disconnect(); } catch {} LS.clear(); location.reload(); };
+    o.onclick = () => { try { player && player.disconnect(); } catch {} clearAuth(); location.reload(); };
     box.appendChild(o);
   } catch { box.innerHTML = '<p class="msg">No pude cargar tus playlists. Revisa que tu cuenta esté añadida en el dashboard de Spotify.</p>'; }
 }
@@ -512,6 +564,7 @@ async function playList(p, shuffle) {
 $("#login").onclick = login;
 $("#prev").innerHTML = ico(P_PREV, 28); $("#next").innerHTML = ico(P_NEXT, 28);
 $("#shuf").innerHTML = ico(P_SHUF, 22); renderModes();
+$("#vm").innerHTML = ico(P_LINES, 18); layout();
 $("#pp").innerHTML = ico(P_PLAY, 30); document.body.classList.add("paused");
 async function boot() {
   const q = new URLSearchParams(location.search);
