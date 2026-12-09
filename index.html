@@ -97,7 +97,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .row:active{background:rgba(255,255,255,.12)}
 .row{animation:rowIn .55s var(--e) backwards;animation-delay:calc(var(--i,0)*35ms)}
 @keyframes rowIn{from{opacity:0;transform:translateY(12px)}}
-#tr:not([hidden]),#qn:not([hidden]),#qh:not([hidden]){animation:paneIn .5s var(--e) backwards}
+#tr:not([hidden]),#qn:not([hidden]),#qh:not([hidden]),#sr:not([hidden]),#ap:not([hidden]),#al:not([hidden]){animation:paneIn .5s var(--e) backwards}
 @keyframes paneIn{from{opacity:0;transform:translateX(18px)}}
 .row img,.row .ph{width:46px;height:46px;border-radius:9px;object-fit:cover;background:rgba(255,255,255,.1);flex:none}
 .row .t{min-width:0;flex:1}
@@ -134,6 +134,19 @@ button{font:inherit;color:inherit;cursor:pointer}
 .sbox button{flex:none;width:24px;height:24px;border:0;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;font-size:15px;line-height:1}
 .sbox button[hidden]{display:none}
 .more{display:block;margin:10px auto 18px;padding:9px 20px;border:0;border-radius:999px;background:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.3);font-size:13px;font-weight:600}
+
+/* Artist / album pages */
+.sbox[hidden]{display:none}
+.row.artist img,.row.artist .ph{border-radius:50%}
+.ahead{display:flex;align-items:center;gap:16px;padding:6px 20px 4px}
+.ahead img{flex:none;width:92px;height:92px;border-radius:50%;object-fit:cover;background:rgba(255,255,255,.1);box-shadow:0 12px 28px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.12)}
+.ahead.sq img{border-radius:14px}
+.ahead h2{font-size:21px;line-height:1.15;letter-spacing:-.01em}
+.ahead p{margin-top:4px;color:var(--dim);font-size:13px}
+.aacts{display:flex;gap:10px;padding:12px 20px 4px}
+.pbtn{display:inline-flex;align-items:center;gap:7px;border:0;border-radius:999px;padding:10px 20px;font-weight:700;font-size:13.5px;background:#fff;color:#000;transition:transform .2s}
+.pbtn.ghost{background:rgba(255,255,255,.12);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.1)}
+.pbtn:active{transform:scale(.94)}
 
 /* Controles */
 .ctrl{padding:6px 24px 18px}
@@ -204,40 +217,46 @@ svg{display:block;fill:currentColor}
 .tilt{display:flex;justify-content:center;width:100%;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .8s var(--e)}
 .tilt.live{transition:transform .15s linear}
 
+/* Entrada de la portada al volver a Now */
+.tilt.pop{animation:coverIn .9s var(--e) backwards}
+@keyframes coverIn{from{opacity:0;scale:.88;filter:blur(10px)}}
+
 /* ===== Tamaños medianos ===== */
 @media (min-height:820px) and (max-width:859px){.card{height:min(100%,780px)}}
 @media (min-width:500px) and (max-width:859px){.card{width:min(100%,430px)}}
 
 /* ===== Large screen / maximized window ===== */
 @media (min-width:860px) and (min-height:540px){
+  :root{--ly:clamp(24px,2.2vw,38px)} /* <- tamaño de la letra (cámbialo aquí) */
   .wrap{padding:14px}
   .card{width:100%;height:100%;display:grid;grid-template-columns:42fr 58fr;grid-template-rows:1fr auto;border-radius:30px;transition:grid-template-columns .9s var(--e)}
   .card.solo{grid-template-columns:100fr 0fr}
-  .tabs{position:absolute;top:18px;right:26px;width:min(380px,36vw);margin:0;z-index:5}
+  .tabs{position:absolute;top:18px;right:26px;width:min(420px,40vw);margin:0;z-index:5}
   .tab{font-size:12.5px;padding:7px 0}
   .views,#v-now{display:contents}
   #v-now{pointer-events:auto}
   .coverbox{grid-column:1;grid-row:1;min-width:0;min-height:0;padding:64px 36px 8px}
-  .cover,#v-now.big .cover{width:clamp(170px,calc(100vh - 500px),380px)}
-  .card.solo #v-now .cover{width:clamp(220px,calc(100vh - 330px),500px)}
-  .ctrl{grid-column:1;grid-row:2;width:100%;max-width:500px;justify-self:center;padding:0 24px 26px}
-  #title{font-size:clamp(18px,1.5vw,24px)}
-  #artist{font-size:clamp(13px,1vw,15px)}
-  .btn{width:44px;height:44px}
-  .btn.mode{width:36px;height:36px}
-  .btn.play{width:58px;height:58px}
+  .cover,#v-now.big .cover{width:clamp(200px,calc(100vh - 440px),480px)}
+  .card.solo #v-now .cover{width:clamp(240px,calc(100vh - 320px),600px)}
+  .ctrl{grid-column:1;grid-row:2;width:100%;max-width:560px;justify-self:center;padding:0 24px 30px}
+  #title{font-size:clamp(20px,1.85vw,28px)}
+  #artist{font-size:clamp(14px,1.15vw,17px)}
+  .btn{width:46px;height:46px}
+  .btn.mode{width:38px;height:38px}
+  .btn.play{width:62px;height:62px}
   #lyr{grid-column:2;grid-row:1 / span 2;min-width:0;margin-top:64px}
-  #ly{padding:28vh 40px 40px;max-width:760px;margin:0 auto}
-  .ln{font-size:clamp(20px,1.7vw,30px);padding:7px 0}
-  .plain .ln{font-size:clamp(15px,1.15vw,19px)}
+  #ly{padding:28vh 40px 40px;max-width:900px;margin:0 auto}
+  .ln{font-size:var(--ly);padding:7px 0}
+  .plain .ln{font-size:clamp(17px,1.4vw,23px)}
   #v-que,#v-lst,#v-sea{grid-column:2;grid-row:1 / span 2;inset:66px 0 0 0;transform:translateX(56px);filter:blur(8px);transition:opacity .45s ease,transform .7s var(--e),filter .5s ease}
   #v-que.on,#v-lst.on,#v-sea.on{transform:none;filter:none}
-  #qn,#qh,#pl,#tr,.seg,.sbox{max-width:720px;margin-left:auto;margin-right:auto}
-  body[data-tab="que"] #lyr,body[data-tab="lst"] #lyr,body[data-tab="sea"] #lyr{opacity:0;pointer-events:none}
+  #qn,#qh,#pl,#tr,#sr,#ap,#al,.seg,.sbox{max-width:720px;margin-left:auto;margin-right:auto}
+  #lyr{transition:opacity .5s ease,transform .7s var(--e),filter .5s ease}
+  body[data-tab="que"] #lyr,body[data-tab="lst"] #lyr,body[data-tab="sea"] #lyr{opacity:0;pointer-events:none;transform:translateX(-40px);filter:blur(8px)}
   #vm{top:22px;left:26px;right:auto}
-  .row b{font-size:14.5px}
-  .row small{font-size:12.5px}
-  .row img,.row .ph{width:46px;height:46px}
+  .row b{font-size:15.5px}
+  .row small{font-size:13px}
+  .row img,.row .ph{width:50px;height:50px}
 }
 
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important}.cover{animation:none}}
@@ -265,8 +284,21 @@ svg{display:block;fill:currentColor}
       <div id="lyr"><div id="ly"></div></div>
     </div>
     <div class="view" id="v-sea">
-      <div class="sbox"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg><input id="q" type="search" placeholder="Search songs" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Search songs"><button id="qclr" aria-label="Clear" hidden>×</button></div>
-      <div id="sr"><p class="msg">Search for any song on Spotify.</p></div>
+      <div class="sbox"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg><input id="q" type="search" placeholder="Search songs, artists, albums" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Search songs, artists, albums"><button id="qclr" aria-label="Clear" hidden>×</button></div>
+      <div id="sr"><p class="msg">Search for any song, artist or album on Spotify.</p></div>
+      <div id="ap" hidden>
+        <div class="back"><button id="apb" aria-label="Back">‹</button><span id="apn"></span></div>
+        <div class="ahead"><img id="aimg" alt=""><div><h2 id="aname"></h2><p id="ameta"></p></div></div>
+        <div class="aacts"><button class="pbtn" id="aplay"></button><button class="pbtn ghost" id="ashuf"></button></div>
+        <div id="apop"></div>
+        <div id="aalb"></div>
+      </div>
+      <div id="al" hidden>
+        <div class="back"><button id="alback" aria-label="Back">‹</button><span id="aln"></span></div>
+        <div class="ahead sq"><img id="alimg" alt=""><div><h2 id="alname"></h2><p id="almeta"></p></div></div>
+        <div class="aacts"><button class="pbtn" id="alplay"></button><button class="pbtn ghost" id="alshuf"></button></div>
+        <div id="alt"></div>
+      </div>
     </div>
     <div class="view" id="v-que">
       <div class="seg" data-q="next"><button class="on" data-q="next">Up next</button><button data-q="hist">History</button></div>
@@ -380,6 +412,10 @@ async function api(path, opt = {}) {
 function show(v) {
   $(".tabs").dataset.v = v; document.body.dataset.tab = v; syncSolo();
   if (v === "lst") replayRows($("#pl"));
+  if (v === "now") {
+    enterLyrics(); tilt.classList.remove("pop"); void tilt.offsetWidth; tilt.classList.add("pop");
+    setTimeout(() => { hold = 0; act = -2; }, 350);
+  }
   if (v === "sea" && matchMedia("(pointer:fine)").matches) setTimeout(() => $("#q").focus(), 380);
   if (v === "que") (qmode === "next" ? loadQueue() : renderHist());
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.v === v));
@@ -840,22 +876,56 @@ function addToQueue(t) {
     .then(() => { toast("Added to queue"); setTimeout(updateQueue, 400); })
     .catch(() => toast("Play something first to add songs to the queue"));
 }
+function seaShow(n) {
+  $(".sbox").hidden = n !== "sr";
+  [["sr", "#sr"], ["ap", "#ap"], ["al", "#al"]].forEach(([k, sel]) => $(sel).hidden = k !== n);
+  $("#v-sea").scrollTop = 0;
+}
+const songRow = (t, fn) => row(thumb(t), t.name, t.artists.map(a => a.name).join(", "), fn, t.uri, [[ico(P_ADD, 16), "Add to queue", () => addToQueue(t)]]);
+const yr = a => (a.release_date || "").slice(0, 4);
+const imgOf = o => { const im = (o && o.images) || []; return (im[im.length - 1] || im[0] || {}).url; };
+const bigImg = o => ((o && o.images) || [])[0] ? o.images[0].url : "";
+const validT = t => t && t.uri && t.type !== "episode" && !t.is_local;
+
+async function playContext(uri, shuffle, offsetUri) {
+  if (player && player.activateElement) player.activateElement();
+  if (!deviceId) return toast("The player is still connecting…");
+  try {
+    if (shuffle !== null && shuffle !== undefined) await api(`/me/player/shuffle?state=${shuffle}&device_id=${deviceId}`, { method: "PUT" }).catch(() => {});
+    await api("/me/player/play?device_id=" + deviceId, { method: "PUT", body: offsetUri ? { context_uri: uri, offset: { uri: offsetUri } } : { context_uri: uri } });
+    if (shuffle !== null && shuffle !== undefined) { shuf = shuffle; renderModes(); }
+    show("now");
+  } catch { toast("Couldn't play this"); }
+}
+
 async function runSearch(q, more) {
   const box = $("#sr"), my = ++sTok;
-  if (!q) { sItems = []; sOff = 0; box.innerHTML = '<p class="msg">Search for any song on Spotify.</p>'; return; }
+  if (!q) { sItems = []; sOff = 0; box.innerHTML = '<p class="msg">Search for any song, artist or album on Spotify.</p>'; return; }
   if (!more) { sOff = 0; sItems = []; box.innerHTML = '<p class="msg">Searching…</p>'; }
   try {
-    const d = await api(`/search?type=track&limit=10&offset=${sOff}&q=${encodeURIComponent(q)}`);
+    const d = await api(`/search?type=${more ? "track" : "track,artist,album"}&limit=10&offset=${sOff}&q=${encodeURIComponent(q)}`);
     if (my !== sTok) return;
     const page = (d && d.tracks) || {}, items = (page.items || []).filter(t => t && t.uri);
-    if (!more) box.innerHTML = ""; else { const m = box.querySelector(".more"); if (m) m.remove(); }
     ri = 0;
-    if (!sItems.length && !items.length) {
-      const p = document.createElement("p"); p.className = "msg"; p.textContent = 'No results for "' + q + '"'; box.appendChild(p); return;
-    }
+    if (!more) {
+      const artists = ((d && d.artists && d.artists.items) || []).filter(Boolean).slice(0, 4);
+      const albums = ((d && d.albums && d.albums.items) || []).filter(Boolean).slice(0, 4);
+      box.innerHTML = "";
+      if (!items.length && !artists.length && !albums.length) {
+        const p = document.createElement("p"); p.className = "msg"; p.textContent = 'No results for "' + q + '"'; box.appendChild(p); return;
+      }
+      if (artists.length) {
+        box.appendChild(sec("Artists"));
+        artists.forEach(a => { const r = row(imgOf(a), a.name, "Artist", () => openArtist(a)); r.classList.add("artist"); box.appendChild(r); });
+      }
+      if (albums.length) {
+        box.appendChild(sec("Albums"));
+        albums.forEach(al => box.appendChild(row(imgOf(al), al.name, [yr(al), (al.artists || []).map(x => x.name).join(", ")].filter(Boolean).join(" · "), () => openAlbum(al))));
+      }
+      if (items.length) box.appendChild(sec("Songs"));
+    } else { const m = box.querySelector(".more"); if (m) m.remove(); }
     const base = sItems.length; sItems.push(...items);
-    items.forEach((t, k) => box.appendChild(row(thumb(t), t.name, t.artists.map(a => a.name).join(", "),
-      () => playUris(sItems.slice(base + k).map(x => x.uri)), t.uri, [[ico(P_ADD, 16), "Add to queue", () => addToQueue(t)]])));
+    items.forEach((t, k) => box.appendChild(songRow(t, () => playUris(sItems.slice(base + k).map(x => x.uri)))));
     sOff += items.length;
     if (page.next && items.length) {
       const b = document.createElement("button"); b.className = "more"; b.textContent = "Show more"; b.onclick = () => runSearch(sQuery, true); box.appendChild(b);
@@ -866,6 +936,85 @@ async function runSearch(q, more) {
     if (more) toast("Search failed. Try again."); else box.innerHTML = '<p class="msg">Search failed. Try again.</p>';
   }
 }
+
+/* ----- Artist page ----- */
+let aTok = 0, alTok = 0, curArtist = null, curAlbum = null;
+async function loadPopular(a) {
+  try {
+    const d = await api(`/artists/${a.id}/top-tracks?market=from_token`);
+    const t = ((d && d.tracks) || []).filter(validT);
+    if (t.length) return t.slice(0, 10);
+  } catch {}
+  const out = [], seen = new Set();   // fallback: search by artist name
+  for (let off = 0; off < 30 && out.length < 10; off += 10) {
+    let d;
+    try { d = await api(`/search?type=track&limit=10&offset=${off}&q=${encodeURIComponent('artist:"' + a.name + '"')}`); } catch { break; }
+    for (const t of ((d && d.tracks && d.tracks.items) || [])) {
+      if (validT(t) && (t.artists || []).some(x => x.id === a.id) && !seen.has(t.name.toLowerCase())) { seen.add(t.name.toLowerCase()); out.push(t); }
+    }
+  }
+  return out.slice(0, 10);
+}
+async function loadAlbums(a) {
+  let url = `/artists/${a.id}/albums?include_groups=album,single&limit=20`;
+  const out = [], seen = new Set();
+  for (let n = 0; n < 3 && url; n++) {
+    const d = await api(url);
+    for (const al of ((d && d.items) || [])) if (al && !seen.has(al.name.toLowerCase())) { seen.add(al.name.toLowerCase()); out.push(al); }
+    url = d && d.next;
+  }
+  return out;
+}
+function openArtist(a) {
+  const my = ++aTok; curArtist = a; seaShow("ap");
+  const img = $("#aimg"); img.src = bigImg(a); img.style.visibility = bigImg(a) ? "visible" : "hidden";
+  $("#aname").textContent = a.name; $("#apn").textContent = a.name;
+  $("#ameta").textContent = (a.genres || []).slice(0, 2).join(", ") || "Artist";
+  const pop = $("#apop"), alb = $("#aalb");
+  pop.innerHTML = '<p class="msg">Loading…</p>'; alb.innerHTML = "";
+  loadPopular(a).then(list => {
+    if (my !== aTok) return;
+    pop.innerHTML = ""; ri = 0;
+    if (!list.length) { pop.innerHTML = '<p class="msg">No songs found.</p>'; return; }
+    pop.appendChild(sec("Popular"));
+    list.forEach((t, i) => pop.appendChild(songRow(t, () => playUris(list.slice(i).map(x => x.uri)))));
+    mark();
+  });
+  loadAlbums(a).then(list => {
+    if (my !== aTok || !list.length) return;
+    ri = 0; alb.appendChild(sec("Albums & singles"));
+    list.forEach(al => alb.appendChild(row(imgOf(al), al.name, [yr(al), al.album_type === "single" ? "Single" : "Album"].filter(Boolean).join(" · "), () => openAlbum(al))));
+  }).catch(() => {});
+}
+async function openAlbum(al) {
+  const my = ++alTok; curAlbum = al; seaShow("al");
+  const img = $("#alimg"); img.src = bigImg(al); img.style.visibility = bigImg(al) ? "visible" : "hidden";
+  $("#aln").textContent = al.name; $("#alname").textContent = al.name;
+  $("#almeta").textContent = [(al.artists || []).map(x => x.name).join(", "), yr(al)].filter(Boolean).join(" · ");
+  const box = $("#alt"); box.innerHTML = '<p class="msg">Loading…</p>';
+  let url = `/albums/${al.id}/tracks?limit=50`, first = true, count = 0;
+  try {
+    while (url) {
+      const d = await api(url);
+      if (my !== alTok) return;
+      const batch = ((d && d.items) || []).filter(validT).map(t => ({ ...t, album: { images: al.images, name: al.name } }));
+      if (first) { box.innerHTML = ""; first = false; }
+      ri = 0; count += batch.length;
+      batch.forEach(t => box.appendChild(songRow(t, () => playContext(al.uri, null, t.uri))));
+      url = d && d.next;
+    }
+    if (!count) box.innerHTML = '<p class="msg">No songs in this album.</p>';
+    mark();
+  } catch { if (my === alTok && first) box.innerHTML = '<p class="msg">Couldn&#39;t load this album.</p>'; }
+}
+$("#apb").onclick = () => { aTok++; seaShow("sr"); };
+$("#alback").onclick = () => { alTok++; seaShow("ap"); };
+$("#aplay").innerHTML = ico(P_PLAY, 16) + "Play"; $("#ashuf").innerHTML = ico(P_SHUF, 16) + "Shuffle";
+$("#alplay").innerHTML = ico(P_PLAY, 16) + "Play"; $("#alshuf").innerHTML = ico(P_SHUF, 16) + "Shuffle";
+$("#aplay").onclick = () => curArtist && playContext(curArtist.uri, false);
+$("#ashuf").onclick = () => curArtist && playContext(curArtist.uri, true);
+$("#alplay").onclick = () => curAlbum && playContext(curAlbum.uri, false);
+$("#alshuf").onclick = () => curAlbum && playContext(curAlbum.uri, true);
 const qin = $("#q"), qclr = $("#qclr");
 qin.addEventListener("input", () => {
   sQuery = qin.value.trim(); qclr.hidden = !qin.value;
