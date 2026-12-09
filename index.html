@@ -18,9 +18,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* Fondo: dos capas que se cruzan al cambiar de canción */
 .bg{position:fixed;inset:-90px;background-size:cover;background-position:center;filter:blur(70px) saturate(1.7) brightness(.62);opacity:0;transition:opacity 1.2s ease}
 .bg.on{opacity:1}
-.shade{position:fixed;inset:0;background:radial-gradient(circle at 50% 0,rgba(0,0,0,0),rgba(0,0,0,.5))}
+.shade{position:fixed;inset:0;z-index:3;background:radial-gradient(circle at 50% 0,rgba(0,0,0,0),rgba(0,0,0,.5))}
 
-.wrap{position:relative;height:100%;display:grid;place-items:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+.wrap{position:relative;z-index:10;height:100%;display:grid;place-items:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
 
 /* Liquid glass */
 .card{position:relative;width:min(100%,390px);height:min(100%,700px);display:flex;flex-direction:column;overflow:hidden;border-radius:30px;
@@ -149,7 +149,7 @@ svg{display:block;fill:currentColor}
 
 <script>
 /* ============ CONFIG ============ */
-const CLIENT_ID = "8692c406f04f435f87384a287dcce2e1";
+const CLIENT_ID = "PEGA_AQUI_TU_CLIENT_ID";
 /* ================================ */
 
 const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, "");
@@ -253,14 +253,14 @@ function onState(s) {
 
 /* Cruce suave de portada y fondo */
 const covers = [...document.querySelectorAll(".cover img")], bgs = [...document.querySelectorAll(".bg")];
-let ci = 1, z = 1;
+let ci = 1;
 function swapCover(url) {
   if (!url) return;
   const pre = new Image();
   pre.onload = () => {
     const n = 1 - ci, o = ci; ci = n;
     covers[n].src = url; bgs[n].style.backgroundImage = `url(${url})`;
-    covers[n].style.zIndex = bgs[n].style.zIndex = ++z;
+    covers[n].style.zIndex = bgs[n].style.zIndex = 2; covers[o].style.zIndex = bgs[o].style.zIndex = 1;
     covers[n].classList.add("on"); bgs[n].classList.add("on");
     setTimeout(() => { if (ci !== o) { covers[o].classList.remove("on"); bgs[o].classList.remove("on"); } }, 1000);
   };
