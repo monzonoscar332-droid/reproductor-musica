@@ -51,6 +51,19 @@ input[type=range]::-moz-range-thumb{width:0;height:0;border:0}
 .sp{flex:1}
 .rep1{position:relative}
 .rep1::after{content:"1";position:absolute;font-size:8px;font-weight:700;top:12px;left:18px}
+.lib{display:none;margin-top:12px;height:230px;overflow-y:auto;mask-image:linear-gradient(#000 88%,transparent);-webkit-mask-image:linear-gradient(#000 88%,transparent)}
+.libopen .lib{display:block}
+.libopen .lyr{height:0!important;margin:0!important}
+.row{display:flex;align-items:center;gap:10px;padding:6px;border-radius:14px;cursor:pointer}
+.row:hover{background:var(--glass)}
+.row .th{width:40px;height:40px;border-radius:10px;background:rgba(128,128,128,.3) center/cover;flex:none}
+.row .tx{min-width:0;flex:1}
+.row .tx div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .tx .a{font-size:12px;color:var(--muted)}
+.row.now .nm{color:var(--accent)}
+.hd{display:flex;align-items:center;gap:6px;padding:2px 0 8px;font-weight:600}
+.hd .nm2{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg{color:var(--muted);font-size:13px;text-align:center;padding:20px 8px}
 .setup{display:none;text-align:center}
 .setup p{color:var(--muted);font-size:13px;margin:8px 0}
 .setup code{display:block;background:var(--glass);padding:6px;border-radius:10px;font-size:11px;word-break:break-all;color:var(--text)}
@@ -72,6 +85,7 @@ input[type=range]::-moz-range-thumb{width:0;height:0;border:0}
   <div id="pl">
     <div class="top"><div class="art" id="art"></div><div class="meta"><div class="t" id="t">Spotify</div><div class="s" id="s"></div></div></div>
     <div class="lyr" id="lyr"><div class="lines" id="lines"></div></div>
+    <div class="lib" id="lib"></div>
     <div class="bar"><span id="cur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Progreso"><span id="dur">0:00</span></div>
     <div class="ctl">
       <button class="ic" id="shuf" aria-label="Aleatorio"><svg viewBox="0 0 24 24"><path d="M17 3l4 4-4 4V8h-2.6l-3.3 4.2-1.6-1.2L13.4 6H17V3zM3 6h4.4l3.2 4-1.3 1.6L6.6 8H3V6zm0 10h3.6l8.4-10.6 1.6 1.2L8.2 18H3v-2zm14-1h-2.6l-2-2.5 1.3-1.6L15 14h2v-3l4 4-4 4v-3z"/></svg></button>
@@ -84,6 +98,7 @@ input[type=range]::-moz-range-thumb{width:0;height:0;border:0}
       <button class="ic" id="mute" aria-label="Silenciar"></button>
       <input type="range" id="vol" min="0" max="100" value="70" aria-label="Volumen">
       <span class="sp"></span>
+      <button class="ic" id="libb" aria-label="Biblioteca"><svg viewBox="0 0 24 24"><path d="M3 6h12v2H3zm0 4h12v2H3zm0 4h8v2H3zm13-4v6.2a2.5 2.5 0 11-2-2.45V10h6V8h-4z"/></svg></button>
       <button class="ic" id="lyb" aria-label="Letra"><svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 5h10v2H4zm0 5h16v2H4z"/></svg></button>
       <button class="ic" id="out" aria-label="Salir"><svg viewBox="0 0 24 24"><path d="M5 3h8v2H5v14h8v2H5zm11 4l5 5-5 5v-4H9v-2h7z"/></svg></button>
     </div>
@@ -105,7 +120,7 @@ async function login(){
   S.ver=v;
   const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v));
   const c=btoa(String.fromCharCode(...new Uint8Array(h))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-  location.href="https://accounts.spotify.com/authorize?"+new URLSearchParams({client_id:CID,response_type:"code",redirect_uri:REDIR,scope:"user-read-playback-state user-modify-playback-state user-read-currently-playing",code_challenge_method:"S256",code_challenge:c});
+  location.href="https://accounts.spotify.com/authorize?"+new URLSearchParams({client_id:CID,response_type:"code",redirect_uri:REDIR,scope:"user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private playlist-read-collaborative user-library-read",code_challenge_method:"S256",code_challenge:c});
 }
 async function tok(body){
   const r=await fetch("https://accounts.spotify.com/api/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_id:CID,...body})});
@@ -115,9 +130,9 @@ async function tok(body){
   return true;
 }
 function logout(){["at","exp","rt","ver"].forEach(k=>S.removeItem(k));location.href=REDIR}
-async function api(path,method="GET"){
+async function api(path,method="GET",body){
   if(Date.now()>+S.exp){ if(!S.rt||!await tok({grant_type:"refresh_token",refresh_token:S.rt})){logout();return null} }
-  const r=await fetch(API+path,{method,headers:{Authorization:"Bearer "+S.at}});
+  const r=await fetch(API+path,{method,headers:{Authorization:"Bearer "+S.at,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
   if(r.status===401){logout();return null}
   if(r.status===204||r.status>=400)return r.status===204?null:{error:r.status};
   const t=await r.text(); return t?JSON.parse(t):null;
@@ -183,7 +198,52 @@ $("next").onclick=()=>cmd("/me/player/next","POST");
 $("prev").onclick=()=>cmd("/me/player/previous","POST");
 $("shuf").onclick=()=>{if(!st)return;st.shuffle_state=!st.shuffle_state;render();cmd("/me/player/shuffle?state="+st.shuffle_state)};
 $("rep").onclick=()=>{if(!st)return;const o=["off","context","track"];st.repeat_state=o[(o.indexOf(st.repeat_state)+1)%3];render();cmd("/me/player/repeat?state="+st.repeat_state)};
-$("lyb").onclick=e=>{const o=$("card").classList.toggle("open");e.currentTarget.classList.toggle("on",o)};
+$("lyb").onclick=e=>{const c=$("card"),o=c.classList.toggle("open");c.classList.remove("libopen");$("libb").classList.remove("on");e.currentTarget.classList.toggle("on",o)};
+$("libb").onclick=e=>{const c=$("card"),o=c.classList.toggle("libopen");c.classList.remove("open");$("lyb").classList.remove("on");e.currentTarget.classList.toggle("on",o);if(o)showPlaylists()};
+
+/* ---------- Biblioteca ---------- */
+const esc=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const cov=o=>((o&&o.images&&o.images.length?o.images[o.images.length-1]:null)||{}).url||"";
+function msg(t){$("lib").innerHTML='<div class="msg">'+t+'</div>'}
+function row(th,nm,sub,cls=""){const e=document.createElement("div");e.className="row "+cls;
+  e.innerHTML='<div class="th"></div><div class="tx"><div class="nm">'+esc(nm)+'</div><div class="a">'+esc(sub)+'</div></div>';
+  if(th)e.firstChild.style.backgroundImage="url("+th+")";return e}
+async function showPlaylists(){
+  msg("Cargando…");
+  const r=await api("/me/playlists?limit=50");
+  if(!r||r.error)return msg(r&&r.error===403?"Faltan permisos. Pulsa salir (⇥) y conéctate de nuevo.":"No se pudo cargar tu biblioteca.");
+  const box=$("lib");box.innerHTML="";
+  const lk=row("","Canciones que te gustan","Tu colección");
+  lk.firstChild.style.background="linear-gradient(135deg,#4b2cff,#9aa8ff)";
+  lk.onclick=()=>showTracks({liked:true,name:"Canciones que te gustan"});box.appendChild(lk);
+  (r.items||[]).filter(Boolean).forEach(p=>{const e=row(cov(p),p.name,(p.owner&&p.owner.display_name)||"Playlist");e.onclick=()=>showTracks(p);box.appendChild(e)});
+}
+async function showTracks(p){
+  const box=$("lib");box.innerHTML="";
+  const hd=document.createElement("div");hd.className="hd";
+  hd.innerHTML='<button class="ic" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7-1.4 1.4L5.2 12l8.4-8.4z"/></svg></button><span class="nm2"></span><button class="ic" aria-label="Reproducir todo"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button>';
+  hd.children[1].textContent=p.name;hd.children[0].onclick=showPlaylists;box.appendChild(hd);
+  const list=document.createElement("div");list.innerHTML='<div class="msg">Cargando…</div>';box.appendChild(list);
+  const r=await api(p.liked?"/me/tracks?limit=50":"/playlists/"+p.id+"/items?limit=100");
+  let tr=[];
+  if(r&&!r.error)tr=(r.items||[]).map(x=>x&&(x.item||x.track)).filter(t=>t&&t.uri&&t.type!=="episode");
+  hd.children[2].onclick=()=>playFrom(p,tr,0);
+  list.innerHTML="";
+  if(!tr.length){list.innerHTML='<div class="msg">'+(p.liked?"No se pudieron cargar tus canciones guardadas.":"No se pueden listar las canciones de esta lista, pero puedes reproducirla con el botón ▶.")+'</div>';return}
+  tr.forEach((t,k)=>{const e=row(cov(t.album),t.name,(t.artists||[]).map(a=>a.name).join(", "),st&&st.item&&st.item.id===t.id?"now":"");e.onclick=()=>playFrom(p,tr,k);list.appendChild(e)});
+}
+async function playFrom(p,tr,k){
+  let body;
+  if(p.liked){if(!tr.length)return;body={uris:tr.map(t=>t.uri),offset:{position:k}}}
+  else body={context_uri:p.uri,...(k>0&&tr[k]?{offset:{uri:tr[k].uri}}:{})};
+  let r=await api("/me/player/play","PUT",body);
+  if(r&&r.error===404){
+    const d=await api("/me/player/devices"),dv=d&&d.devices&&d.devices[0];
+    if(dv)r=await api("/me/player/play?device_id="+dv.id,"PUT",body);
+    else{$("t").textContent="Sin dispositivo";$("s").textContent="Abre Spotify en tu celular o PC y reintenta";return}
+  }
+  later();
+}
 $("out").onclick=logout;
 $("seek").addEventListener("pointerdown",()=>dragging=true);
 $("seek").oninput=e=>{if(!st||!st.item)return;const s=e.target.value/1000*st.item.duration_ms/1000;$("cur").textContent=fmt(s);$("seek").style.setProperty("--p",e.target.value/10+"%")};
@@ -204,7 +264,8 @@ document.addEventListener("keydown",e=>{
   try{if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js")}catch(e){}
   $("redir").textContent=REDIR; $("cid").value=CID; $("login").onclick=login; $("play").innerHTML=ico.p;
   const code=new URLSearchParams(location.search).get("code");
-  if(code&&CID){await tok({grant_type:"authorization_code",code,redirect_uri:REDIR,code_verifier:S.ver});history.replaceState(null,"",REDIR)}
+  if(code&&CID){if(await tok({grant_type:"authorization_code",code,redirect_uri:REDIR,code_verifier:S.ver}))S.sc="2";history.replaceState(null,"",REDIR)}
+  if(S.at&&S.sc!=="2"){["at","exp","rt"].forEach(k=>S.removeItem(k))}
   if(S.at){$("card").classList.remove("nologin");poll();setInterval(poll,4000);setInterval(render,250)}
 })();
 </script>
