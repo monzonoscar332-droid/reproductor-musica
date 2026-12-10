@@ -274,26 +274,26 @@ button,input,.row,.acard{outline:none}
 @media (min-width:860px) and (min-height:540px){
   :root{--ly:clamp(30px,3.1vw,56px)} /* <- lyrics size (change it here) */
   .wrap{padding:14px}
-  .card{width:100%;height:100%;display:grid;grid-template-columns:42fr 58fr;grid-template-rows:1fr auto;border-radius:30px;transition:grid-template-columns .9s var(--e)}
+  .card{width:100%;height:100%;display:grid;grid-template-columns:42fr 58fr;grid-template-rows:1fr auto auto 1fr;border-radius:30px;transition:grid-template-columns .9s var(--e)}
   .card.solo{grid-template-columns:100fr 0fr}
   .tabs{position:absolute;top:18px;left:42%;right:0;width:min(420px,40vw);margin:0 auto;z-index:5;transition:left .9s var(--e)}
   .card.solo .tabs{left:0}
   .tab{font-size:12.5px;padding:7px 0}
   .views,#v-now{display:contents}
   #v-now{pointer-events:auto}
-  .coverbox{grid-column:1;grid-row:1;min-width:0;min-height:0;padding:64px 36px 8px}
+  .coverbox{grid-column:1;grid-row:2;min-width:0;min-height:0;padding:0 36px 60px}
   .tilt{padding:0}
   .minislot{display:none}
   #v-now .cover{--ga:.3}
   .cover,#v-now.big .cover{width:clamp(200px,calc(100vh - 440px),480px)}
-  .card.solo #v-now .cover{width:clamp(240px,calc(100vh - 320px),600px)}
-  .ctrl{grid-column:1;grid-row:2;width:100%;max-width:560px;justify-self:center;padding:0 24px 30px}
+  .card.solo #v-now .cover{width:clamp(240px,calc(100vh - 420px),600px)}
+  .ctrl{grid-column:1;grid-row:3;width:100%;max-width:560px;justify-self:center;padding:0 24px 30px}
   #title{font-size:clamp(20px,1.85vw,28px)}
   #artist{font-size:clamp(14px,1.15vw,17px)}
   .btn{width:46px;height:46px}
   .btn.mode{width:38px;height:38px}
   .btn.play{width:62px;height:62px}
-  #lyr{grid-column:2;grid-row:1 / span 2;min-width:0;margin-top:0}
+  #lyr{grid-column:2;grid-row:1 / -1;min-width:0;margin-top:0}
   #ly{padding:40vh 40px 40vh;max-width:1000px;margin:0 auto}
   .ln{font-size:var(--ly);padding:9px 0}
   .ln.d1{opacity:.42;filter:blur(.6px)}
@@ -304,7 +304,7 @@ button,input,.row,.acard{outline:none}
   .ahero img{width:132px;height:132px}
   .ahero h2{font-size:32px}
   .plain .ln{font-size:clamp(19px,1.6vw,26px)}
-  #v-que,#v-lst,#v-sea{grid-column:2;grid-row:1 / span 2;inset:66px 0 0 0;transform:translateX(56px);filter:blur(8px);transition:opacity .45s ease,transform .7s var(--e),filter .5s ease}
+  #v-que,#v-lst,#v-sea{grid-column:2;grid-row:1 / -1;inset:66px 0 0 0;transform:translateX(56px);filter:blur(8px);transition:opacity .45s ease,transform .7s var(--e),filter .5s ease}
   #v-que.on,#v-lst.on,#v-sea.on{transform:none;filter:none}
   #qn,#qh,#pl,#tr,#sr,#ap,#al,.seg,.sbox{max-width:720px;margin-left:auto;margin-right:auto}
   #lyr{transition:opacity .5s ease,transform .7s var(--e),filter .5s ease}
