@@ -134,8 +134,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .seg[data-q="hist"]::before{transform:translateX(calc(100% + 4px))}
 .seg button{position:relative;flex:1;border:0;background:none;color:var(--dim);padding:6px 0;border-radius:999px;font-size:12.5px;font-weight:600;transition:color .3s}
 .seg button.on{color:#fff}
-.sec{padding:12px 24px 4px;font-size:12.5px;font-weight:600;color:var(--dim)}
-.still .row{animation:none}
+.sec{display:flex;align-items:center;justify-content:space-between;padding:12px 24px 4px;font-size:12.5px;font-weight:600;color:var(--dim)}
+.clr{border:0;background:none;color:var(--dim);font-size:12px;font-weight:500;text-decoration:underline}
+.still .row,.still .acard{animation:none}
+.sbox.in,.ahero.in{animation:rowIn .55s var(--e) backwards}
 
 /* Search */
 .sbox{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;margin:4px 14px 8px;padding:0 10px 0 14px;height:40px;border-radius:999px;background:rgba(255,255,255,.07);
@@ -235,7 +237,7 @@ button,input,.row,.acard{outline:none}
 
 /* Portada con brillo de cristal */
 .cover::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:5;
-  background:radial-gradient(circle at var(--gx,30%) var(--gy,0%),rgba(255,255,255,var(--ga,0)),transparent 60%),linear-gradient(135deg,rgba(255,255,255,.22),transparent 32%);
+  background:linear-gradient(135deg,rgba(255,255,255,.22),transparent 32%);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.14)}
 .cover::before{content:"";position:absolute;inset:-25%;z-index:4;pointer-events:none;opacity:0;transform:translateX(-120%);
   background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.38) 50%,transparent 58%)}
@@ -344,7 +346,7 @@ button,input,.row,.acard{outline:none}
       <div id="lyr"><div id="ly"></div></div>
     </div>
     <div class="view" id="v-sea">
-      <div class="sbox"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg><input id="q" type="search" placeholder="Search songs, artists, albums" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Search songs, artists, albums"><button id="qclr" aria-label="Clear" hidden>×</button></div>
+      <div class="sbox" id="sbox"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg><input id="q" type="search" placeholder="Search songs, artists, albums" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Search songs, artists, albums"><button id="qclr" aria-label="Clear" hidden>×</button></div>
       <div id="sr"><p class="msg">Search for any song, artist or album on Spotify.</p></div>
       <div id="ap" hidden>
         <div class="back"><button id="apb" aria-label="Back">‹</button><span id="apn"></span></div>
@@ -475,6 +477,10 @@ function show(v) {
     const mn = $(".mini"); mn.classList.remove("pop"); void mn.offsetWidth; mn.classList.add("pop");
     setTimeout(() => { fitPad(); hold = 0; act = -2; }, 750);
   }
+  if (v === "sea") {
+    ["#sr", "#apop", "#aalb", "#alt"].forEach(sel => replayRows($(sel)));
+    ["#sbox", "#ahero", "#alhero"].forEach(sel => { const e = $(sel); e.classList.remove("in"); void e.offsetWidth; e.classList.add("in"); });
+  }
   if (v === "sea" && matchMedia("(pointer:fine)").matches) setTimeout(() => $("#q").focus(), 380);
   if (v === "que") (qmode === "next" ? loadQueue() : renderHist());
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.v === v));
@@ -528,8 +534,9 @@ function onState(s) {
   bar.max = s.duration || 1;
   $("#dur").textContent = fmt(s.duration);
   ctxUri = (s.context && s.context.uri) || "";
+  if (t && skipSet.has(t.uri) && t.uri !== curUri && Date.now() > noSkipUntil) { skipSet.delete(t.uri); refreshQueueUI(); player.nextTrack(); return; }
   if (t && !s.paused && t.uri !== lastLogged) { lastLogged = t.uri; logHist(t); }
-  if (t && t.uri !== curUri) { curUri = t.uri; setTrack(t); }
+  if (t && t.uri !== curUri) { curUri = t.uri; jitFor = ""; setTrack(t); }
 }
 
 /* Cruce suave de portada y fondo */
@@ -671,8 +678,8 @@ function tick() {
 
 $("#pp").onclick = () => { if (!player) return; player.activateElement && player.activateElement(); player.togglePlay(); };
 const go = (d, f) => { dir = d; setTimeout(() => dir = 0, 2000); f(); };
-$("#prev").onclick = () => go(-1, () => player && player.previousTrack());
-$("#next").onclick = () => go(1, () => player && player.nextTrack());
+$("#prev").onclick = () => go(-1, () => { noSkipUntil = Date.now() + 3000; player && player.previousTrack(); });
+$("#next").onclick = () => go(1, skipNext);
 $("#shuf").onclick = () => {
   if (!deviceId) return;
   shuf = !shuf; renderModes();
@@ -688,7 +695,7 @@ if ("mediaSession" in navigator) {
   ms.setActionHandler("play", () => player && player.togglePlay());
   ms.setActionHandler("pause", () => player && player.togglePlay());
   ms.setActionHandler("previoustrack", () => player && player.previousTrack());
-  ms.setActionHandler("nexttrack", () => player && player.nextTrack());
+  ms.setActionHandler("nexttrack", () => skipNext());
 }
 
 /* ============ MODO: PORTADA SOLA / PORTADA + LETRA ============ */
@@ -736,8 +743,11 @@ function resetTilt() {
   cvEl.style.setProperty("--gx", "30%"); cvEl.style.setProperty("--gy", "0%"); cvEl.classList.add("noglare");
 }
 function leaveAll() { card.classList.remove("hov"); resetTilt(); }
+let idleT;
 document.addEventListener("pointermove", e => {
   if (e.pointerType === "touch") return;
+  clearTimeout(idleT); idleT = setTimeout(leaveAll, 2600);   /* fullscreen sends no "leave" event: rest after the cursor stops */
+  if (e.clientX <= 1 || e.clientY <= 1 || e.clientX >= innerWidth - 1 || e.clientY >= innerHeight - 1) { leaveAll(); return; }
   const r = card.getBoundingClientRect();
   card.style.setProperty("--mx", e.clientX - r.left + "px"); card.style.setProperty("--my", e.clientY - r.top + "px");
   card.classList.toggle("hov", e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom);
@@ -753,6 +763,8 @@ document.addEventListener("pointermove", e => {
 document.addEventListener("mouseout", e => { if (!e.relatedTarget) leaveAll(); });
 document.documentElement.addEventListener("mouseleave", leaveAll);
 addEventListener("blur", leaveAll);
+document.addEventListener("fullscreenchange", leaveAll);
+document.addEventListener("visibilitychange", leaveAll);
 
 /* ============ VOLUMEN ============ */
 const vbar = $("#vbar"); let lastVol = .8;
@@ -821,7 +833,7 @@ async function loadTracks(p, pages = 4) {
   }
   return out;
 }
-const trackRow = (t, i) => row(thumb(t), t.name, t.artists.map(a => a.name).join(", "), () => playTrack(i), t.uri);
+const trackRow = (t, i) => row(thumb(t), t.name, t.artists.map(a => a.name).join(", "), () => playTrack(i), t.uri, [[ico(P_ADD, 16), "Add to queue", () => addToQueue(t)]]);
 let listTok = 0;
 async function openList(p) {
   const my = ++listTok; curList = p; tracks = [];
@@ -860,6 +872,7 @@ async function likedSample() {
 $("#back").onclick = () => { listTok++; $("#tr").hidden = true; $("#pl").hidden = false; };
 
 function playTrack(i) {
+  unskip(tracks[i] && tracks[i].uri);
   if (player && player.activateElement) player.activateElement();
   if (!deviceId) return toast("The player is still connecting…");
   const p = curList;
@@ -887,6 +900,8 @@ async function playList(p, shuffle) {
 
 /* ============ COLA E HISTORIAL ============ */
 let qmode = "next", hist = [];
+let uq = [], noSkipUntil = 0, jitFor = "";
+const skipSet = new Set(), unskip = u => { if (u) skipSet.delete(u); };
 try { hist = JSON.parse(LS.getItem("hist") || "[]"); } catch {}
 const thumb = t => { const im = (t.album && t.album.images) || []; return (im[im.length - 1] || im[0] || {}).url; };
 const sec = txt => { const p = document.createElement("p"); p.className = "sec"; p.textContent = txt; return p; };
@@ -897,6 +912,7 @@ function logHist(t) {
   hist = hist.slice(0, 100); saveHist();
 }
 function jumpTo(uri, rest) {
+  unskip(uri);
   if (player && player.activateElement) player.activateElement();
   if (!deviceId) return toast("The player is still connecting…");
   const q = "/me/player/play?device_id=" + deviceId;
@@ -905,18 +921,25 @@ function jumpTo(uri, rest) {
     .then(() => show("now")).catch(() => toast("Couldn't play this"));
 }
 let qCache = null, qSig = "";
-const qsig = d => d ? ((d.currently_playing && d.currently_playing.uri) || "") + "|" + (d.queue || []).map(t => t && t.uri).join(",") : "";
+const qsig = d => (d ? ((d.currently_playing && d.currently_playing.uri) || "") + "|" + (d.queue || []).map(t => t && t.uri).join(",") : "") + "|" + uq.map(x => x.uri).join(",") + "|" + [...skipSet].join(",");
 function renderQueue(d, still) {
   const box = $("#qn");
   const cur = d && d.currently_playing && d.currently_playing.type === "track" ? d.currently_playing : null;
-  const q = ((d && d.queue) || []).filter(t => t && t.type === "track" && t.uri);
+  const q = ((d && d.queue) || []).filter(t => t && t.type === "track" && t.uri && !skipSet.has(t.uri));
   box.classList.toggle("still", !!still);
   box.innerHTML = ""; ri = 0;
-  if (!cur && !q.length) { box.innerHTML = '<p class="msg">Nothing in the queue. Play a playlist to see it here.</p>'; return; }
+  if (!cur && !uq.length && !q.length) { box.innerHTML = '<p class="msg">Nothing in the queue. Add songs with the + button, or play a playlist.</p>'; return; }
   if (cur) { box.appendChild(sec("Now playing")); box.appendChild(row(thumb(cur), cur.name, cur.artists.map(a => a.name).join(", "), () => show("now"), cur.uri)); }
+  if (uq.length) {
+    const h = sec("Your queue"), c = document.createElement("button"); c.className = "clr"; c.textContent = "Clear";
+    c.onclick = () => { uq = []; refreshQueueUI(); }; h.appendChild(c); box.appendChild(h);
+    uq.forEach((t, i) => box.appendChild(row(t.img, t.name, t.artist, () => playQueued(i), t.uri,
+      [[ico(P_X, 16), "Remove from queue", () => { uq.splice(i, 1); refreshQueueUI(); }]])));
+  }
   if (q.length) {
     box.appendChild(sec("Up next"));
-    q.forEach((t, i) => box.appendChild(row(thumb(t), t.name, t.artists.map(a => a.name).join(", "), () => jumpTo(t.uri, q.slice(i + 1).map(x => x.uri)), t.uri)));
+    q.forEach((t, i) => box.appendChild(row(thumb(t), t.name, t.artists.map(a => a.name).join(", "), () => jumpTo(t.uri, q.slice(i + 1).map(x => x.uri)), t.uri,
+      [[ico(P_X, 16), "Remove from queue", () => { skipSet.add(t.uri); refreshQueueUI(); }]])));
   }
   mark();
 }
@@ -937,7 +960,8 @@ function renderHist() {
   const box = $("#qh"); box.innerHTML = ""; ri = 0;
   const items = hist.filter((h, i) => !(i === 0 && h.uri === curUri));
   if (!items.length) { box.innerHTML = '<p class="msg">Songs you listen to will show up here.</p>'; return; }
-  items.forEach(h => box.appendChild(row(h.img, h.name, h.artist, () => jumpTo(h.uri, []), h.uri)));
+  items.forEach(h => box.appendChild(row(h.img, h.name, h.artist, () => jumpTo(h.uri, []), h.uri,
+    [[ico(P_ADD, 16), "Add to queue", () => addToQueue({ uri: h.uri, name: h.name, artists: [{ name: h.artist }], album: { images: [{ url: h.img }] } })]])));
   const c = document.createElement("button"); c.className = "out"; c.textContent = "Clear history";
   c.onclick = () => { hist = hist[0] && hist[0].uri === curUri ? [hist[0]] : []; saveHist(); renderHist(); };
   box.appendChild(c);
@@ -956,17 +980,44 @@ const P_ADD = "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z";
 let sOff = 0, sItems = [], sTok = 0, sTimer, sQuery = "";
 function replayRows(box) { box.classList.add("still"); void box.offsetWidth; box.classList.remove("still"); }
 function playUris(uris) {
+  unskip(uris[0]);
   if (player && player.activateElement) player.activateElement();
   if (!deviceId) return toast("The player is still connecting…");
   api("/me/player/play?device_id=" + deviceId, { method: "PUT", body: { uris: uris.slice(0, 100) } })
     .then(() => show("now")).catch(() => toast("Couldn't play this"));
 }
+const P_X = "M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z";
+const pushQueue = uri => api(`/me/player/queue?uri=${encodeURIComponent(uri)}&device_id=${deviceId}`, { method: "POST" });
+function refreshQueueUI() { renderQueue(qCache, true); qSig = qsig(qCache); }
+/* "Your queue" lives in the app, so songs can be removed. Each one is handed to Spotify just before the current song ends. */
 function addToQueue(t) {
-  if (!deviceId) return toast("The player is still connecting…");
-  api(`/me/player/queue?uri=${encodeURIComponent(t.uri)}&device_id=${deviceId}`, { method: "POST" })
-    .then(() => { toast("Added to queue"); setTimeout(updateQueue, 400); })
-    .catch(() => toast("Play something first to add songs to the queue"));
+  if (!curUri || !deviceId) { playUris([t.uri]); return; }
+  uq.push({ uri: t.uri, name: t.name, artist: (t.artists || []).map(a => a.name).join(", "), img: thumb(t) || "" });
+  toast("Added to queue"); refreshQueueUI();
 }
+async function playQueued(i) {
+  const t = uq[i]; if (!t) return;
+  if (!curUri || !deviceId) { uq.splice(i, 1); refreshQueueUI(); playUris([t.uri]); return; }
+  if (player && player.activateElement) player.activateElement();
+  uq.splice(i, 1); refreshQueueUI();
+  try { await pushQueue(t.uri); player.nextTrack(); show("now"); }
+  catch { uq.splice(i, 0, t); refreshQueueUI(); toast("Couldn't play this"); }
+}
+async function skipNext() {
+  if (!player) return;
+  if (uq.length && curUri) { const t = uq.shift(); refreshQueueUI(); try { await pushQueue(t.uri); } catch {} }
+  player.nextTrack();
+}
+async function checkJit() {
+  if (!uq.length || st.paused || !st.dur || !curUri || !deviceId || rep === 2) return;
+  const pos = st.pos + (performance.now() - st.ts);
+  if (pos < 4000) jitFor = "";
+  if (jitFor === curUri || st.dur - pos > 2600) return;
+  jitFor = curUri;
+  const t = uq.shift(); refreshQueueUI();
+  try { await pushQueue(t.uri); } catch { uq.unshift(t); jitFor = ""; refreshQueueUI(); }
+}
+setInterval(checkJit, 400);
 function seaShow(n) {
   $(".sbox").hidden = n !== "sr";
   [["sr", "#sr"], ["ap", "#ap"], ["al", "#al"]].forEach(([k, sel]) => $(sel).hidden = k !== n);
@@ -983,6 +1034,7 @@ const bigImg = o => ((o && o.images) || [])[0] ? o.images[0].url : "";
 const validT = t => t && t.uri && t.type !== "episode" && !t.is_local;
 
 async function playContext(uri, shuffle, offsetUri) {
+  unskip(offsetUri);
   if (player && player.activateElement) player.activateElement();
   if (!deviceId) return toast("The player is still connecting…");
   try {
