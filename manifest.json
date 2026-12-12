@@ -1,7 +1,7 @@
 {
   "name": "Liquid Player",
   "short_name": "Liquid",
-  "description": "Spotify player with synced lyrics, AI mix and DJ X",
+  "description": "Spotify player with synced lyrics",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
